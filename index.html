@@ -1,0 +1,65 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>圆环法与反常积分</title>
+<style>
+body{--viz-series-1:#007e82;--viz-series-2:#e47028;background:#eef4f6;color:#15384b;font:16px "Microsoft Yahei",sans-serif;margin:0 auto;max-width:1000px;padding:14px}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:14px}
+section{background:white;border-radius:16px;padding:16px;min-width:0}
+h2{margin:0 0 6px;font-size:21px}p{margin:4px 0 12px;color:#436077}
+button{background:#e2eff0;border:none;border-radius:9px;padding:9px 16px;font:inherit;cursor:pointer;margin-right:6px;color:inherit}
+button[aria-pressed=true],#play{background:#00676c;color:white}
+input{width:100%;margin:10px 0 14px;accent-color:#007e82}
+svg{display:block;font-size:14px}div[aria-live]{font-weight:bold;padding-top:6px}footer{margin:14px 0}
+@media (max-width:360px){body{padding:8px}section{padding:12px}button{padding:9px 12px}}input{box-sizing:border-box;margin-left:0;margin-right:0}button{min-height:44px}button:focus-visible,input:focus-visible{outline:2px solid #00676c;outline-offset:3px}
+</style><header><h1 style="font-size:25px;margin:5px 0 15px">微积分可视化实验室</h1></header><main><section><h2>① 圆环法</h2><p>线段转一圈，扫出大圆减小圆。</p><div id="ringshow">
+<svg width="100%" height="202" role="img" aria-label="左边的线段绕横轴一周，右边正面看是一个圆环"></svg>
+<label class="form-label">旋转角度　<output>360°</output><input class="form-range" type="range" min="0" max="360" value="360"></label>
+<label class="form-label">内半径　<output>1</output><input class="form-range" type="range" min="0" max="2.9" step=".1" value="1"></label>
+<div aria-live="polite" class="tabular-nums"></div>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('ringshow'),s=root.querySelector('svg'),[a,b]=root.querySelectorAll('input'),[u,v]=root.querySelectorAll('output')
+function draw(){
+const w=s.clientWidth,L=w*.25,R=w*.75,h=Math.min(75,w*.207),r=h*b.value/3,t=a.value*Math.PI/180,c='var(--viz-series-1)',d='var(--viz-series-2)'
+let point=(p,z)=>[R+p*Math.sin(z),105-p*Math.cos(z)],arc=p=>Array.from({length:121},(_,i)=>point(p,t*i/120))
+let line=(x,y,X,Y,color,k)=>'<line x1="'+x+'" y1="'+y+'" x2="'+X+'" y2="'+Y+'" stroke="'+color+'" stroke-width="'+k+'"/>'
+let label=(x,y,m)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" fill="currentColor">'+m+'</text>'
+s.innerHTML=label(L,17,'侧面')+label(R,17,'沿轴看')+line(9,105,w*.47,105,'currentColor',1)+label(L,130,'旋转轴')+line(L,105,L,105-r,d,3)+line(L,105-r,L,105-h,c,6)+label(L-25,105-h+5,'3')+label(L+26,110-r,b.value)+'<circle cx="'+R+'" cy="105" r="'+h+'" stroke="currentColor" stroke-opacity=".25" fill="none"/><polygon points="'+arc(h).concat(arc(r).reverse()).join(' ')+'" fill="'+c+'" fill-opacity=".27"/><polyline points="'+arc(h).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="2"/><polyline points="'+arc(r).join(' ')+'" fill="none" stroke="'+d+'" stroke-width="2"/>'+line(...point(r,t),...point(h,t),c,5)+'<circle cx="'+R+'" cy="105" r="2" fill="currentColor"/>'
+u.value=a.value+'°';v.value=b.value;root.querySelector('div').textContent='外半径 3　·　转满一圈的面积 '+Number((9-b.value**2).toFixed(2))+'π'
+}
+a.oninput=b.oninput=draw;new ResizeObserver(draw).observe(s);draw()
+})()
+</script>
+</section><section><h2>② 反常积分</h2><p>让右端点一直往右走，看阴影面积。</p><div id="taildemo">
+<div class="viz-controls"><button type="button" class="btn" aria-pressed="true">1/x²</button><button type="button" class="btn" aria-pressed="false">1/x</button></div>
+<svg width="100%" height="187" role="img" aria-label="曲线下从一到右端点的阴影面积"></svg>
+<label class="form-label">右端点　<output>4</output><input class="form-range" type="range" min="1" max="20" value="4" step=".1"></label>
+<div aria-live="polite" class="tabular-nums"></div>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('taildemo'),s=root.querySelector('svg'),a=root.querySelector('input'),buttons=root.querySelectorAll('button')
+let p=2
+function draw(){
+let w=s.clientWidth,b=+a.value,x=z=>25+(w-54)*z/20,y=z=>151-134/z**p,c='var(--viz-series-1)'
+let curve=end=>Array.from({length:401},(_,i)=>{let z=1+(end-1)*i/400;return [x(z),y(z)]}).join(' ')
+let label=(X,Y,m)=>'<text x="'+X+'" y="'+Y+'" text-anchor="middle" fill="currentColor">'+m+'</text>'
+s.innerHTML='<polygon points="'+x(1)+',151 '+curve(b)+' '+x(b)+',151" fill="'+c+'" fill-opacity=".3"/><path d="M25 7V151H'+(w-14)+' M25 17H'+x(1)+'V151" fill="none" stroke="currentColor" stroke-opacity=".6"/><polyline points="'+curve(20)+'" stroke="'+c+'" fill="none" stroke-width="2.5"/><path d="M'+x(b)+' 12V151" stroke="currentColor" stroke-dasharray="4 4"/><circle cx="'+x(b)+'" cy="'+y(b)+'" r="4" fill="'+c+'"/>'+label(11,22,1)+label(w-10,144,'x')+[1,5,10,15,20].map(z=>label(x(z),173,z)).join('')
+root.querySelector('output').value=b;root.querySelector('div[aria-live]').textContent='阴影面积 '+(p===2?1-1/b:Math.log(b)).toFixed(4)+(p===2?'　→　趋近 1（收敛）':'　→　无限增大（发散）')
+}
+buttons.forEach((btn,i)=>btn.onclick=()=>{p=2-i;buttons.forEach(k=>k.setAttribute('aria-pressed',String(k===btn)));draw()})
+a.oninput=draw;new ResizeObserver(draw).observe(s);draw()
+})()
+</script>
+</section></main>
+<footer><button id="play">暂停</button>拖动滑块可暂停，点击函数可切换。</footer>
+<script>
+const [angle,inside,end]=document.querySelectorAll('input'),toggle=document.querySelector('#play')
+let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,phase=0,last=performance.now()
+if(!playing)toggle.textContent='继续动画'
+function pause(){playing=false;toggle.textContent='继续播放'}
+toggle.onclick=()=>{if(playing)pause();else{playing=true;toggle.textContent='暂停'}}
+document.querySelectorAll('input').forEach(el=>el.addEventListener('input',pause))
+function show(t){angle.value=Math.min(360,Math.round(t*72));end.value=Math.min(20,1+t*3.8);angle.oninput();end.oninput()}
+function loop(now){if(playing){phase=(phase+(now-last)/1000)%7;show(phase)}last=now;requestAnimationFrame(loop)}
+requestAnimationFrame(loop)
+</script></html>
